@@ -13,6 +13,9 @@ badges keep working.
 
 Callers use `@main`, so a change merged here reaches every package on its next run.
 
+This repository must stay public: public repositories cannot call reusable workflows that live
+in a private repository.
+
 ## Caller files
 
 `.github/workflows/swift.yml`
