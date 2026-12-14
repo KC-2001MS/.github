@@ -108,7 +108,7 @@ jobs:
 | `macos` | `true` | |
 | `linux` | `false` | Runs in the `linux-swift-image` container |
 | `windows` | `false` | |
-| `macos-runner` | `macos-latest` | |
+| `macos-runner` | `xcode-27` | GitHub-hosted image with Xcode 27 (Swift 6.4) on macOS 27, Apple silicon |
 | `xcode-version` | `latest-stable` | Passed to `maxim-lobanov/setup-xcode` |
 | `linux-swift-image` | `swift:latest` | |
 | `windows-swift-version` | `6.4.2` | |
@@ -123,7 +123,7 @@ Tests run only when the package has a `Tests` directory.
 | `targets` | required | Space-separated; more than one builds combined documentation |
 | `hosting-base-path` | repository name | |
 | `deploy` | `true` | Set `false` where GitHub Pages is not enabled |
-| `macos-runner` | `macos-latest` | |
+| `macos-runner` | `xcode-27` | GitHub-hosted image with Xcode 27 (Swift 6.4) on macOS 27, Apple silicon |
 | `xcode-version` | `latest-stable` | |
 
 ## Packages that keep their own workflow

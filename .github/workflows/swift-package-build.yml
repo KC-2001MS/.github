@@ -20,9 +20,9 @@ on:
       macos-runner:
         description: Runner label for the macOS job.
         type: string
-        default: macos-latest
+        default: xcode-27
       xcode-version:
-        description: Xcode version for setup-xcode (for example latest-stable or 26.2).
+        description: Xcode version for setup-xcode (for example latest-stable or 27.0).
         type: string
         default: latest-stable
       linux-swift-image:
