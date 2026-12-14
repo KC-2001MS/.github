@@ -140,7 +140,7 @@ jobs:
 
       - name: Checkout failing branch
         if: steps.pre.outputs.run == 'true'
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
           fetch-depth: 0
