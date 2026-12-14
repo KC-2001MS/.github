@@ -1,0 +1,86 @@
+# Dependabot Auto Merge (reusable workflow)
+#
+# Merges Dependabot pull requests that are not major version updates, after
+# the caller's build job has passed. Major updates (semver-major) are left
+# open so the owner can review and merge them by hand.
+#
+# Because a merge made with GITHUB_TOKEN does not trigger `push` workflows,
+# this also starts the deploy workflow on the default branch after merging.
+#
+# Each repository calls it as the last job of its deploy workflow:
+#
+#   jobs:
+#     build:
+#       ...
+#     deploy:
+#       ...
+#     auto-merge:
+#       needs: build
+#       if: github.event_name == 'pull_request' && github.actor == 'dependabot[bot]'
+#       permissions:
+#         contents: write
+#         pull-requests: write
+#         actions: write
+#       uses: KC-2001MS/.github/.github/workflows/dependabot-auto-merge.yml@main
+#       with:
+#         deploy-workflow: deploy.yml
+#
+# It does not run in these cases:
+#   - Repositories not owned by KC-2001MS
+#   - Pull requests not opened by Dependabot, or from another repository
+#   - Major version updates (they stay open for review)
+
+name: Dependabot Auto Merge (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      deploy-workflow:
+        description: "Workflow file to run on the default branch after merging (empty to skip)"
+        type: string
+        default: deploy.yml
+      merge-method:
+        description: "Merge method: squash, merge or rebase"
+        type: string
+        default: squash
+
+jobs:
+  auto-merge:
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.repository_owner == 'KC-2001MS' &&
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - name: Fetch Dependabot metadata
+        id: meta
+        uses: dependabot/fetch-metadata@v3
+        with:
+          github-token: ${{ github.token }}
+
+      - name: Leave major updates for review
+        if: steps.meta.outputs.update-type == 'version-update:semver-major'
+        run: echo "::notice::Major update (${{ steps.meta.outputs.dependency-names }}). Leaving this PR open for review."
+
+      - name: Merge
+        if: steps.meta.outputs.update-type != 'version-update:semver-major'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          MERGE_METHOD: ${{ inputs.merge-method }}
+        run: gh pr merge "$PR_URL" "--$MERGE_METHOD"
+
+      - name: Deploy the default branch
+        if: steps.meta.outputs.update-type != 'version-update:semver-major' && inputs.deploy-workflow != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          DEPLOY_WORKFLOW: ${{ inputs.deploy-workflow }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: gh workflow run "$DEPLOY_WORKFLOW" --ref "$DEFAULT_BRANCH"
