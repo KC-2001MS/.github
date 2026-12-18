@@ -28,12 +28,14 @@
 #   - The Claude GitHub App (https://github.com/apps/claude) installed on the repository
 #   - The repository secret ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN
 #     (if neither is set, this workflow exits without doing anything)
+#   - To also fix failures on Dependabot PRs, the same secret added as a
+#     Dependabot secret (runs started by Dependabot can only read Dependabot secrets)
 #
 # It does not run in these cases (to prevent infinite loops and running other people's code):
 #   - Repositories not owned by KC-2001MS, and forked repositories
 #   - Failures on branches from another repository, such as PRs from forks
 #   - Failures on a fix PR branch (claude-auto-fix-ci-*) itself
-#   - Runs triggered by bots, and failures of this workflow itself
+#   - Runs triggered by bots other than Dependabot, and failures of this workflow itself
 #   - New commits have been pushed to the branch since the failure
 #   - A fix PR for the same branch is already open
 #   - The only cause of the failure is a deployment rejected by environment protection rules
@@ -73,7 +75,7 @@ jobs:
       github.repository_owner == 'KC-2001MS' &&
       github.event.repository.fork == false &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
-      github.event.workflow_run.actor.type != 'Bot' &&
+      (github.event.workflow_run.actor.type != 'Bot' || github.event.workflow_run.actor.login == 'dependabot[bot]') &&
       github.event.workflow_run.name != github.workflow &&
       !startsWith(github.event.workflow_run.head_branch, 'claude-auto-fix-ci-')
     runs-on: ${{ inputs.runs-on }}
@@ -189,6 +191,8 @@ jobs:
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # Let failures on Dependabot PRs (actor dependabot[bot]) through; other bots stay rejected
+          allowed_bots: "dependabot[bot]"
           prompt: |
             The GitHub Actions workflow "${{ github.event.workflow_run.name }}" in this
             repository (${{ github.repository }}) failed on branch `${{ github.event.workflow_run.head_branch }}`
